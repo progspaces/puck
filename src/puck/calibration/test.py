@@ -19,6 +19,7 @@ from puck.calibration.calibration import (
     get_photos,
     chessboard_matrix,
     combo,
+    Calibration
 )
 from puck.camera_processor import camera_setup
 from puck.offset import offset_string, size_of_second
@@ -43,7 +44,7 @@ def canvas_setup(base: Tk) -> Canvas:
         base: an instance of Tk(), also commonly referred to as "root".
     """
     canvas = Canvas(
-        base, height=CANVAS_HEIGHT, width=CANVAS_WIDTH, background="black"
+        base, height=CANVAS_HEIGHT, width=CANVAS_WIDTH, background="white"
     )
 
     # Allows canvas to be seen by the user.
@@ -55,15 +56,12 @@ def main() -> None:
     tk_setup()
     canvas = canvas_setup(base)
     cam = cv.VideoCapture(0)
-    # project_chessboard(canvas)
-
-    # time.sleep(10)
-    # photos = get_photos(cam, 1)
-
-    base.after(5, project_chessboard, canvas)
-    base.after(500, combo, cam, 1, canvas)
-    base.mainloop()
-    print("end")
+    paper_matrix = combo(cam, 1, "paper_chessboard.png")
+    project_chessboard(canvas)
+    base.update()
+    time.sleep(2)
+    projected_matrix = combo(cam, 1, "projected_chessboard.png")
+    cal_obj = Calibration(paper_matrix, projected_matrix) 
 
 
 main()

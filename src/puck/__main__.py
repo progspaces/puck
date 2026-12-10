@@ -108,7 +108,7 @@ def start_puck(
     log: bool = True,
     log_level: int = 20,
     camera_id: int = 0,
-    camera_calibration: str = "data/camera_cal.npy",
+    camera_calibration: str = "data/camera_cal.npz",
 ) -> None:
     """Runs the puck recognition system"""
 
@@ -118,8 +118,9 @@ def start_puck(
     tk_setup()
     encoding_to_actor_id: dict[str, chorus.ActorID] = {}
     canvas = canvas_setup(base)
+    print(canvas.master == base)
     print(chorus.me())
-    homography_matrix, cam = camera_setup(camera_id, camera_calibration)
+    homography_matrix, cam = camera_setup(camera_id, canvas, camera_calibration)
     spatial_model = chorus.spawn_server_with_proxy(
         [SpatialModel(main=chorus.me())]
     )

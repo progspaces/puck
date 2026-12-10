@@ -2,6 +2,7 @@ import numpy as np
 import tkinter as tk
 import cv2 as cv
 from PIL import ImageTk, Image
+import time
 
 CHESSBOARD_ROWS = 6
 CHESSBOARD_COLS = 9
@@ -32,13 +33,14 @@ class Calibration:
 
     @classmethod
     def load(cls, file_path: str) -> Calibration:
-        zfile = np.load(file_path)
-        return cls(zfile.camera_to_real, zfile.camera_to_proj)
+        with np.load(file_path) as zfile:
+            return cls(zfile["camera_to_real"], zfile["camera_to_proj"])
 
 
 def chessboard_matrix(
-    gray_photos: list[np.ndarray], cam_view_canvas: tk.Canvas | None
+    gray_photos: list[np.ndarray], debug_img_file: str | None
 ) -> np.ndarray:
+    """ Takes in a photo of a chessboard (real or projected), displays found chessboard using opencv window returns calibration matrix"""
     # prepare object points, like (0,0,0), (1,0,0), (2,0,0) ....,(6,5,0)
     objp = np.zeros((CHESSBOARD_ROWS * CHESSBOARD_COLS, 3), np.float32)
     objp[:, :2] = np.mgrid[0:CHESSBOARD_COLS, 0:CHESSBOARD_ROWS].T.reshape(
@@ -52,35 +54,33 @@ def chessboard_matrix(
     imgpoints = []  # 2d points in image plane.
 
     for gray_frame in gray_photos:
-        # Use the generate_pattern.py Python script (Create Calibration Pattern) to create the desired checkerboard pattern.
         ret, corners = cv.findChessboardCorners(
             gray_frame, (CHESSBOARD_COLS, CHESSBOARD_ROWS), None
         )
-        if ret == False:
-            raise Exception("No chessboard found")
-
-        objpoints.append(objp)
-        corners2 = cv.cornerSubPix(
-            gray_frame, corners, (11, 11), (-1, -1), criteria
-        )
-        imgpoints.append(corners2)
+        if ret:
+            corners2 = cv.cornerSubPix(
+                        gray_frame, corners, (11, 11), (-1, -1), criteria
+                    )
+            imgpoints.append(corners2)
+        objpoints.append(objp)    
         # If found, add object points, image points (after refining them)
-        if cam_view_canvas is not None:
+        if debug_img_file is not None:
             img = cv.cvtColor(gray_frame, cv.COLOR_GRAY2BGR)
-            cv.drawChessboardCorners(
-                img, (CHESSBOARD_COLS, CHESSBOARD_ROWS), corners2, ret
-            )
-            # TODO: use cam_view_canvas instead
-            cv.imshow("img", img)
-            cv.waitKey(500)
-
-    _, mtx, _, _, _ = cv.calibrateCamera(
-        objpoints, imgpoints, gray_frame.shape[::-1], None, None
-    )
+            if ret:
+                cv.drawChessboardCorners(
+                img, (CHESSBOARD_COLS, CHESSBOARD_ROWS), corners2, ret)
+            cv.imwrite(debug_img_file, img)
+    if ret:
+        _, mtx, _, _, _ = cv.calibrateCamera(
+            objpoints, imgpoints, gray_frame.shape[::-1], None, None
+        )
+    else:
+        raise Exception("Chessboard not found.")
     return mtx
 
 
 def get_photos(cam: cv.VideoCapture, n: int) -> list[np.ndarray]:
+    """Takes and returns a photo without showing us the result."""
     cal_photos = []
     if not cam.isOpened():
         raise OSError("Camera is not open")
@@ -104,30 +104,22 @@ def get_photos(cam: cv.VideoCapture, n: int) -> list[np.ndarray]:
     cal_photos.append(gray)
     # TODO: refactor into tkinter
     # cv.destroyWindow("preview")
-    cam.release()
+    # cam.release()
     return cal_photos
 
 
-def combo(cam: cv.VideoCapture, count: int, canvas: tk.Canvas | None) -> None:
-    print(chessboard_matrix(get_photos(cam, count), canvas))
+def combo(cam: cv.VideoCapture, count: int, debug_img_file: str | None) -> np.ndarray:
+    return chessboard_matrix(get_photos(cam, count), debug_img_file)
 
 
 def project_chessboard(canvas: tk.Canvas) -> None:
     canvas.create_image(400, 100, image=CHESSBOARD_IMG, anchor=tk.NW)
     print("hello")
 
-
-def make_camera_to_real():
-    ## open camera
-    ## show paper chessboard
-    ## take a photo
-    ## run finding
-    pass
-
-
-def make_camera_to_proj():
-    ## open camera
-    ## project chessboard
-    ## take a photo
-    ## run finding
-    pass
+def calibrate(base: tk, canvas: tk.Canvas, cam:cv.VideoCapture) -> Calibration:
+    paper_matrix = combo(cam, 1, "paper_chessboard.png")
+    project_chessboard(canvas)
+    base.update()
+    time.sleep(2)
+    projected_matrix = combo(cam, 1, "projected_chessboard.png")
+    return Calibration(paper_matrix, projected_matrix) 

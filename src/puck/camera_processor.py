@@ -7,6 +7,7 @@ import cv2 as cv
 from pickle import UnpicklingError
 import numpy as np
 from datetime import datetime
+import tkinter as tk
 
 # Local packages and modules
 from .geometry import Point, Polygon, ordered_rectangle
@@ -36,8 +37,9 @@ def show_camera_pov(frame: np.ndarray) -> None:
 
 
 def camera_setup(
-    camera_id: int, camera_calibration: str = "data/camera_cal.npy"
+    camera_id: int, canvas: tk.Canvas, camera_calibration: str = "data/camera_cal.npy", 
 ) -> tuple[np.ndarray, cv.VideoCapture]:
+    base = canvas.master
     """Set up your camera to get a videofeed input.
 
     Args:
@@ -56,7 +58,7 @@ def camera_setup(
     try:
         calibration_info = Calibration.load(camera_calibration)
     except OSError:
-        calibration_info = calibrate()
+        calibration_info = calibrate(base, canvas, cam)
         calibration_info.save(camera_calibration)
     except UnpicklingError:
         logger.fatal(
