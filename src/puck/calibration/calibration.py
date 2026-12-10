@@ -116,7 +116,7 @@ def project_chessboard(canvas: tk.Canvas) -> None:
     canvas.create_image(400, 100, image=CHESSBOARD_IMG, anchor=tk.NW)
     print("hello")
 
-def calibrate(base: tk, canvas: tk.Canvas, cam:cv.VideoCapture) -> Calibration:
+def calibrate(base: tk.Tk, canvas: tk.Canvas, cam:cv.VideoCapture) -> Calibration:
     paper_matrix = combo(cam, 1, "paper_chessboard.png")
     project_chessboard(canvas)
     base.update()

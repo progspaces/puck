@@ -39,7 +39,6 @@ def show_camera_pov(frame: np.ndarray) -> None:
 def camera_setup(
     camera_id: int, canvas: tk.Canvas, camera_calibration: str = "data/camera_cal.npy", 
 ) -> tuple[np.ndarray, cv.VideoCapture]:
-    base = canvas.master
     """Set up your camera to get a videofeed input.
 
     Args:
@@ -48,6 +47,9 @@ def camera_setup(
     Returns:
         Video feed from the camera
     """
+    base = canvas.master
+    assert isinstance(base, tk.Tk)
+
     cam = cv.VideoCapture(camera_id)
 
     # Get one frame to verify camera is working (will throw if broken)
