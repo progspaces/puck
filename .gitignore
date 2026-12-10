@@ -226,4 +226,6 @@ __marimo__/
 **/__pycache__/
 **/invalid_AprilTag*.png
 invalid_AprilTag*.png
-data/camera_cal.npy
+data/camera_cal.npz
+paper_chessboard.png
+projected_chessboard.png
