@@ -9,10 +9,12 @@ def corners(spatial: Proxy) -> list[Polygon]:
 
 def create_polygon(canvas: Proxy, polygon: Polygon) -> int:
     points = polygon.flat_unwrap()
-    shape_id: int = canvas.ask.create_polygon(points, fill="white")
+    shape_id: int = canvas.ask.make_polygon(points, fill="white")
     return shape_id
 
 
 def update_polygon(canvas: Proxy, graphical_id: int, polygon: Polygon) -> None:
     points = polygon.flat_unwrap()
-    canvas.tell.coords(graphical_id, points)
+    print(points)
+    print(graphical_id)
+    canvas.tell.change_polygon(graphical_id, points)

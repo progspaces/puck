@@ -14,8 +14,15 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class PaperRecord:
+    """The polygons that are in the tag list are polygons in real space.
+    
+    They have been transformed from the camera frame image to 
+    where they are on the table in reality.
+    """
     encoding: int
     tags: list[Polygon]
+
+
 
 
 def load_program_names(filename: str) -> list[str]:

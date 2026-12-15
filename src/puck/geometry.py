@@ -11,7 +11,7 @@ import math
 import numpy as np
 from dataclasses import dataclass
 from collections.abc import Iterator
-
+import cv2 as cv
 
 @dataclass
 class Point:
@@ -134,3 +134,26 @@ def ordered_rectangle(
     # Double check we haven't assigned the same point multiple times
     assert len(set(ordered)) == 4
     return Polygon(ordered), new_order
+
+
+
+def transform_point(point: Point, homography_matrix: np.ndarray) -> Point:
+    """Transforms point from a detected point to a point in projection space."""
+    assert homography_matrix.shape == (3, 3)
+
+    arr = np.array([[[point.x, point.y]]], dtype=np.float32)
+    assert arr.shape == (1, 1, 2)
+
+    transformed = cv.perspectiveTransform(arr, homography_matrix)
+    assert transformed.shape == (1, 1, 2)
+
+    transformed_coords = [int(c) for c in list(transformed[0, 0])]
+    return Point(transformed_coords[0], transformed_coords[1])
+
+
+def transform_shape(shape: Polygon, homography_matrix: np.ndarray) -> Polygon:
+    """Transforms a shapes points from detected to projected."""
+    points = []
+    for point in shape:
+        points.append(transform_point(point, homography_matrix))
+    return Polygon(points)

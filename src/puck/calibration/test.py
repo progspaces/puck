@@ -7,7 +7,7 @@
 #     calibration_info.save(camera_calibration)
 
 # Setup tkinter early (necessary on MacOS).
-from tkinter import Tk, Canvas, NW
+from tkinter import Tk, NW
 
 import time
 from PIL import ImageTk, Image
@@ -23,6 +23,8 @@ from puck.calibration.calibration import (
 )
 from puck.camera_processor import camera_setup
 from puck.offset import offset_string, size_of_second
+from ..graphics.canvas import Canvas
+
 
 CANVAS_HEIGHT, CANVAS_WIDTH = size_of_second()
 

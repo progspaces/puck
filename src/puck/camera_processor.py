@@ -10,9 +10,11 @@ from datetime import datetime
 import tkinter as tk
 
 # Local packages and modules
-from .geometry import Point, Polygon, ordered_rectangle
+from .geometry import Point, Polygon, ordered_rectangle, transform_shape
 from .calibration.calibration import Calibration, calibrate
 from .offset import size_of_second
+from .graphics.canvas import Canvas
+
 
 # Global Variables
 logger = logging.getLogger(__name__)
@@ -37,8 +39,8 @@ def show_camera_pov(frame: np.ndarray) -> None:
 
 
 def camera_setup(
-    camera_id: int, canvas: tk.Canvas, camera_calibration: str = "data/camera_cal.npy", 
-) -> tuple[np.ndarray, cv.VideoCapture]:
+    camera_id: int, canvas: Canvas, calibration_path: str = "data/camera_cal.npy", 
+) -> tuple[Calibration, cv.VideoCapture]:
     """Set up your camera to get a videofeed input.
 
     Args:
@@ -58,20 +60,16 @@ def camera_setup(
 
     camera_perspective_window_setup(CAMERA_PERSPECTIVE_WINDOW_NAME)
     try:
-        calibration_info = Calibration.load(camera_calibration)
+        calibration = Calibration.load(calibration_path)
     except OSError:
-        calibration_info = calibrate(base, canvas, cam)
-        calibration_info.save(camera_calibration)
+        calibration = calibrate(base, canvas, cam)
+        calibration.save(calibration_path)
     except UnpicklingError:
         logger.fatal(
-            f"{camera_calibration} does not contain a calibration matrix."
+            f"{calibration_path} is not a calibration object."
         )
         raise
-    homography_matrix = calibration_info.camera_to_proj
-    if homography_matrix.all() == None:
-        logger.fatal("Homography Matrix failed to generate. Terminating.")
-
-    return homography_matrix, cam
+    return calibration, cam
 
 
 def average_pt(tag: Polygon) -> Point:
@@ -85,7 +83,7 @@ def average_pt(tag: Polygon) -> Point:
 
 
 def detect_paper_tags(
-    frame: np.ndarray, homography_matrix: np.ndarray
+    frame: np.ndarray, calibration: Calibration
 ) -> list[tuple[list[Polygon], list[int]]]:
     """Determines what papers are within a frame of video.
 
@@ -127,6 +125,8 @@ def detect_paper_tags(
             for i in range(len(tags))
             if i not in bad_indices
         ]
+        ## NOTE THAT THIS IS WHERE THINGS ARE BEING TRANSFORMED
+        homography_matrix = calibration.camera_to_real
         transformed_tag_shapes = [
             transform_shape(shape, homography_matrix) for shape in tag_shapes
         ]
@@ -163,28 +163,6 @@ def detect_paper_tags(
             return [(ordered_shapes, ordered_ids_list)]
         else:
             return []
-
-
-def transform_point(point: Point, homography_matrix: np.ndarray) -> Point:
-    """Transforms point from a detected point to a point in projection space."""
-    assert homography_matrix.shape == (3, 3)
-
-    arr = np.array([[[point.x, point.y]]], dtype=np.float32)
-    assert arr.shape == (1, 1, 2)
-
-    transformed = cv.perspectiveTransform(arr, homography_matrix)
-    assert transformed.shape == (1, 1, 2)
-
-    transformed_coords = [int(c) for c in list(transformed[0, 0])]
-    return Point(transformed_coords[0], transformed_coords[1])
-
-
-def transform_shape(shape: Polygon, homography_matrix: np.ndarray) -> Polygon:
-    """Transforms a shapes points from detected to projected."""
-    points = []
-    for point in shape:
-        points.append(transform_point(point, homography_matrix))
-    return Polygon(points)
 
 
 def tags_to_paper_encoding(tags: list[int]) -> int | None:
@@ -227,12 +205,12 @@ def tags_to_paper_encoding(tags: list[int]) -> int | None:
 
 
 def process_frame(
-    frame: np.ndarray, homography_matrix: np.ndarray
+    frame: np.ndarray, calibration: Calibration
 ) -> list[tuple[list[Polygon], int | None]]:
     frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
     return [
         (ordered_shape_list, tags_to_paper_encoding(tags))
         for ordered_shape_list, tags in detect_paper_tags(
-            frame, homography_matrix
+            frame, calibration
         )
     ]

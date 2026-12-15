@@ -4,6 +4,9 @@ import cv2 as cv
 from PIL import ImageTk, Image
 import time
 
+from ..graphics.canvas import Canvas
+
+
 CHESSBOARD_ROWS = 6
 CHESSBOARD_COLS = 9
 CHESSBOARD_FILE = "data/chessboard9by6.png"
@@ -112,11 +115,11 @@ def combo(cam: cv.VideoCapture, count: int, debug_img_file: str | None) -> np.nd
     return chessboard_matrix(get_photos(cam, count), debug_img_file)
 
 
-def project_chessboard(canvas: tk.Canvas) -> None:
+def project_chessboard(canvas: Canvas) -> None:
     canvas.create_image(400, 100, image=CHESSBOARD_IMG, anchor=tk.NW)
     print("hello")
 
-def calibrate(base: tk.Tk, canvas: tk.Canvas, cam:cv.VideoCapture) -> Calibration:
+def calibrate(base: tk.Tk, canvas: Canvas, cam:cv.VideoCapture) -> Calibration:
     paper_matrix = combo(cam, 1, "paper_chessboard.png")
     project_chessboard(canvas)
     base.update()

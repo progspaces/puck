@@ -1,5 +1,5 @@
 # Setup tkinter early (necessary on MacOS).
-from tkinter import Tk, Canvas
+from tkinter import Tk
 
 base = Tk()
 
@@ -16,6 +16,8 @@ import chorus
 from .camera_processor import camera_setup, show_camera_pov, process_frame
 from .spatial.spatial_model import SpatialModel, PaperRecord
 from .offset import offset_string, size_of_second
+from .calibration.calibration import Calibration
+from .graphics.canvas import Canvas
 
 # Global variables
 logger = logging.getLogger(__name__)
@@ -64,7 +66,7 @@ def update(
     cam: cv.VideoCapture,
     encoding_to_actor_id: dict[str, chorus.ActorID],
     canvas: Canvas,
-    homography_matrix: np.ndarray,
+    calibration: Calibration,
     spatial_model: chorus.Proxy,
 ) -> None:
     """Updates the system with event using visual input from the camera."""
@@ -78,10 +80,11 @@ def update(
     paper_records = [
         PaperRecord(program_encoding, ordered_shape_list)
         for ordered_shape_list, program_encoding in process_frame(
-            frame, homography_matrix
+            frame, calibration
         )
         if program_encoding
     ]
+
     spatial_model.tell.update(paper_records)
     chorus.process_pending([canvas])
 
@@ -99,7 +102,7 @@ def update(
         cam,
         encoding_to_actor_id,
         canvas,
-        homography_matrix,
+        calibration,
         spatial_model,
     )
 
@@ -108,7 +111,7 @@ def start_puck(
     log: bool = True,
     log_level: int = 20,
     camera_id: int = 0,
-    camera_calibration: str = "data/camera_cal.npz",
+    calibration_path: str = "data/camera_cal.npz",
 ) -> None:
     """Runs the puck recognition system"""
 
@@ -120,7 +123,7 @@ def start_puck(
     canvas = canvas_setup(base)
     print(canvas.master == base)
     print(chorus.me())
-    homography_matrix, cam = camera_setup(camera_id, canvas, camera_calibration)
+    calibration, cam = camera_setup(camera_id, canvas, calibration_path)
     spatial_model = chorus.spawn_server_with_proxy(
         [SpatialModel(main=chorus.me())]
     )
@@ -133,7 +136,7 @@ def start_puck(
         cam,
         encoding_to_actor_id,
         canvas,
-        homography_matrix,
+        calibration,
         spatial_model,
     )
 
