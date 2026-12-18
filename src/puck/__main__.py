@@ -114,22 +114,21 @@ def start_puck(
     calibration_path: str = "data/camera_cal.npz",
 ) -> None:
     """Runs the puck recognition system"""
-
-    # Generic print to make sure that everything is working
-    print("Hello from puck!")
     logging_setup(log, log_level)
+    logger.info("Welcome to Puck!")
+
+    # Set up components
     tk_setup()
     encoding_to_actor_id: dict[str, chorus.ActorID] = {}
     canvas = canvas_setup(base)
-    print(canvas.master == base)
-    print(chorus.me())
     calibration, cam = camera_setup(camera_id, canvas, calibration_path)
+    canvas.real_to_proj = calibration.real_to_proj
     spatial_model = chorus.spawn_server_with_proxy(
         [SpatialModel(main=chorus.me())]
     )
     chorus.process_pending([canvas])
 
-    # Start the main update loop soons
+    # Start the main update loop
     base.after(
         TICK_LENGTH,
         update,
@@ -140,9 +139,10 @@ def start_puck(
         spatial_model,
     )
 
-    # Start the event loop
-    # Blocks until stopping condition is met
+    # Start the event loop, which runs until stopping condition is met
     base.mainloop()
+
+    # Cleanup
     cam.release()
     cv.destroyAllWindows()
 
