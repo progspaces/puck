@@ -1,3 +1,4 @@
+import logging
 import numpy as np
 import tkinter as tk
 import cv2 as cv
@@ -6,6 +7,7 @@ import time
 
 from ..graphics.canvas import Canvas
 
+logger = logging.getLogger(__name__)
 
 CHESSBOARD_ROWS = 6
 CHESSBOARD_COLS = 9
@@ -87,6 +89,7 @@ def get_photos(cam: cv.VideoCapture, n: int) -> list[np.ndarray]:
     cal_photos = []
     if not cam.isOpened():
         raise OSError("Camera is not open")
+    logger.debug("Taking photo")
     rval, frame = cam.read()
     # TODO: refactor into tkinter
     # cv.imshow("preview", frame)
@@ -121,8 +124,10 @@ def project_chessboard(canvas: Canvas) -> None:
 
 def calibrate(base: tk.Tk, canvas: Canvas, cam:cv.VideoCapture) -> Calibration:
     paper_matrix = combo(cam, 1, "paper_chessboard.png")
+    logger.info(f"Paper matrix {paper_matrix}")
     project_chessboard(canvas)
     base.update()
     time.sleep(2)
     projected_matrix = combo(cam, 1, "projected_chessboard.png")
+    logger.info(f"Projected matrix {paper_matrix}")
     return Calibration(paper_matrix, projected_matrix) 
