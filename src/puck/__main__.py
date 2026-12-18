@@ -40,7 +40,7 @@ def tk_setup(projector_id: int | None) -> None:
     """Sets up the tkinter window where it will draw graphics."""
     # base.tk.call("tk", "scaling", 2.0)
     base.title("Tkinter Widget Size")
-    # base.wm_attributes("-fullscreen", True)
+    base.wm_attributes("-fullscreen", True)
 
     # Assume 1080p double-monitor setup.
     base.geometry(offset_string(projector_monitor(projector_id)))
