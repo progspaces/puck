@@ -12,7 +12,7 @@ import tkinter as tk
 # Local packages and modules
 from .geometry import Point, Polygon, ordered_rectangle, transform_shape
 from .calibration.calibration import Calibration, calibrate
-from .offset import size_of_second
+from .offset import projector_monitor
 from .graphics.canvas import Canvas
 
 
@@ -30,7 +30,7 @@ def camera_perspective_window_setup(window_name: str) -> None:
         window_name,
         cv.WINDOW_FREERATIO,
     )
-    cv.moveWindow(window_name, 0, size_of_second()[0])
+    cv.moveWindow(window_name, 0, projector_monitor().height)
     cv.resizeWindow(window_name, 600, 500)
 
 

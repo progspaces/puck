@@ -15,14 +15,13 @@ import chorus
 # Local packages and modules
 from .camera_processor import camera_setup, show_camera_pov, process_frame
 from .spatial.spatial_model import SpatialModel, PaperRecord
-from .offset import offset_string, size_of_second
+from .offset import offset_string, projector_monitor
 from .calibration.calibration import Calibration
 from .graphics.canvas import Canvas
 
 # Global variables
 logger = logging.getLogger(__name__)
 TICK_LENGTH = 1
-CANVAS_HEIGHT, CANVAS_WIDTH = size_of_second()
 
 
 def logging_setup(log: bool, log_level: int) -> None:
@@ -37,24 +36,25 @@ def logging_setup(log: bool, log_level: int) -> None:
         logger.info(f"Logging working at level {log_level}")
 
 
-def tk_setup() -> None:
+def tk_setup(projector_id: int | None) -> None:
     """Sets up the tkinter window where it will draw graphics."""
     # base.tk.call("tk", "scaling", 2.0)
     base.title("Tkinter Widget Size")
     # base.wm_attributes("-fullscreen", True)
 
     # Assume 1080p double-monitor setup.
-    base.geometry(offset_string())
+    base.geometry(offset_string(projector_monitor(projector_id)))
 
 
-def canvas_setup(base: Tk) -> Canvas:
+def canvas_setup(base: Tk, projector_id: int | None = None) -> Canvas:
     """Set up a Tk.Canvas object on the base object.
 
     Args:
         base: an instance of Tk(), also commonly referred to as "root".
     """
+    m = projector_monitor(projector_id)
     canvas = Canvas(
-        base, height=CANVAS_HEIGHT, width=CANVAS_WIDTH, background="black"
+        base, height=m.height, width=m.width, background="black"
     )
 
     # Allows canvas to be seen by the user.
@@ -111,6 +111,7 @@ def start_puck(
     log: bool = True,
     log_level: int = 20,
     camera_id: int = 0,
+    projector_id: int | None = None,
     calibration_path: str = "data/camera_cal.npz",
 ) -> None:
     """Runs the puck recognition system"""
@@ -118,7 +119,7 @@ def start_puck(
     logger.info("Welcome to Puck!")
 
     # Set up components
-    tk_setup()
+    tk_setup(projector_id)
     encoding_to_actor_id: dict[str, chorus.ActorID] = {}
     canvas = canvas_setup(base)
     calibration, cam = camera_setup(camera_id, canvas, calibration_path)

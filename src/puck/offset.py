@@ -1,18 +1,24 @@
+import logging
 import screeninfo
 
+logger = logging.getLogger(__name__)
 
-def secondary_monitor() -> screeninfo.Monitor:
-    for m in screeninfo.get_monitors():
-        if not m.is_primary:
-            return m
-    raise RuntimeError("No secondary monitor plugged in")
+def guess_projector_monitor() -> int:
+    for i, monitor in enumerate(screeninfo.get_monitors()):
+        if not monitor.is_primary:
+            return i
+    
+    raise RuntimeError("Could not find a suitable monitor for projection")
 
 
-def offset_string() -> str:
-    m = secondary_monitor()
+def projector_monitor(projector_id: int | None = None) -> screeninfo.Monitor:
+    if projector_id is None:
+        projector_id = guess_projector_monitor()
+
+    monitor = screeninfo.get_monitors()[projector_id]
+    logger.info(f"Using projector {projector_id}: {monitor}")
+    return monitor
+    
+
+def offset_string(m: screeninfo.Monitor) -> str:
     return f"{m.width}x{m.height}+{m.x}+-{m.y}"
-
-
-def size_of_second() -> tuple[int, int]:
-    m = secondary_monitor()
-    return m.height, m.width
