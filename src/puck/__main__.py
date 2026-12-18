@@ -147,13 +147,12 @@ def start_puck(
     cv.destroyAllWindows()
 
 
-# @chorus.actors TODO: update so we can take in typer stuff.
 def main_like() -> None:
-    chorus.run_main(start_puck)
-
-
-def main() -> None:
     """Runs the 'start_puck' function.
 
     Wrapped up in typer.run so it can act as a CLI and take in CL args."""
-    typer.run(main_like)
+    typer.run(start_puck)
+
+
+def main() -> None:
+    chorus.run_main(main_like)
